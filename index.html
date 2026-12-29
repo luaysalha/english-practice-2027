@@ -1,0 +1,25 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>English Practice • 2027</title>
+<style>body{background:#faf9f4;color:#163f3c;font:18px/1.8 Tahoma,Arial;margin:10vh auto;width:min(92%,510px)}section{background:white;border:1px solid #dfe6dd;padding:30px;border-radius:26px}b{font:bold 30px Georgia}i{color:#c84a2a}button{color:white;padding:12px;background:#175c50;text-align:center;border-radius:14px;border:none;font:inherit;width:100%}small{color:#546967}</style><section><b dir="ltr">English <i>2027</i></b><h2>دفتر التحضير للبكالوريا</h2><p id="info">عم نفتح الدروس…</p><button id="again" onclick="startPage()" hidden>جرّبي مرّة تانية</button><small>خلي رابط الدخول معك وما تشاركيه. الحلول بتوصل للمشرف بعد تسليمها.</small></section>
+<script>
+const api='https://lekbmtyonjkgfnbsqzij.supabase.co/functions/v1/practice'
+let access=location.hash.slice(1)
+if(access)history.replaceState(null,'',location.pathname)
+try{access=access||sessionStorage.getItem('english27')}catch{}
+async function startPage(){
+ const info=document.getElementById('info'),btn=document.getElementById('again')
+ if(!/^[a-f0-9-]{72}$/.test(access||'')){info.textContent='افتحي رابط الدراسة الخاص كامل من الرسالة اللي وصلتك.';return}
+ info.textContent='عم نتحقق من الرابط ونحمّل الدرس…';btn.hidden=true
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000)
+ try{
+ const r=await fetch(api+'/study',{method:'POST',headers:{'Content-Type':'application/json','X-Study-Key':access},body:'{}',signal:ctrl.signal})
+ if(r.status===403){info.textContent='ما قدرنا نتحقّق من الدخول. تأكدي إنك فتحتي آخر رابط وصلك.';btn.hidden=false;return}
+ if(!r.ok)throw Error()
+ const {html}=await r.json()
+ if(!html||!html.startsWith('<!doctype html>'))throw Error()
+ try{sessionStorage.setItem('english27',access)}catch{}
+ window.studyKey=access;window.practiceEndpoint=api
+ document.open();document.write(html);document.close()
+ }catch{info.textContent='صفحة الدراسة فتحت، بس تعذّر الاتصال بخدمة الدروس. جرّبي مرة تانية أو استخدمي نسخة الملف.';btn.hidden=false}finally{clearTimeout(timer)}
+}
+startPage()
+</script></html>
