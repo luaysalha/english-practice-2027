@@ -1,25 +1,46 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>English Practice • 2027</title>
-<style>body{background:#faf9f4;color:#163f3c;font:18px/1.8 Tahoma,Arial;margin:10vh auto;width:min(92%,510px)}section{background:white;border:1px solid #dfe6dd;padding:30px;border-radius:26px}b{font:bold 30px Georgia}i{color:#c84a2a}button{color:white;padding:12px;background:#175c50;text-align:center;border-radius:14px;border:none;font:inherit;width:100%}small{color:#546967}</style><section><b dir="ltr">English <i>2027</i></b><h2>دفتر التحضير للبكالوريا</h2><p id="info">عم نفتح الدروس…</p><button id="again" onclick="startPage()" hidden>جرّبي مرّة تانية</button><small>خلي رابط الدخول معك وما تشاركيه. الحلول بتوصل للمشرف بعد تسليمها.</small></section>
+<style>body{background:#faf9f4;color:#163f3c;font:18px/1.8 Tahoma,Arial;margin:10vh auto;width:min(92%,510px)}section{background:white;border:1px solid #dfe6dd;padding:30px;border-radius:26px}b{font:bold 30px Georgia}i{color:#c84a2a}button{color:white;padding:12px;background:#175c50;text-align:center;border-radius:14px;border:none;font:inherit;width:100%}small{color:#546967}</style><section><b dir="ltr">English <i>2027</i></b><h2>دفتر التحضير للبكالوريا</h2>
+<form id="gate" hidden><label for="pin">كود الدخول الخاص فيكِ</label>
+<input id="pin" dir="ltr" type="password" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" required style="width:100%;box-sizing:border-box;font:18px monospace;padding:14px;border:1px solid #809993;border-radius:12px">
+<label><input type="checkbox" onclick="document.getElementById('pin').type=this.checked?'text':'password'"> عرض الكود</label><br>
+<label><input id="keep" type="checkbox" checked> تذكّريني على هالجهاز</label>
+<button style="margin-top:14px">افتحي الدروس ←</button></form>
+<p id="info" role="status"></p><small>خلي الكود إلك وحدك. الحلول بتوصل للمشرف بعد تسليمها.</small></section>
 <script>
+(async()=>{
 const api='https://lekbmtyonjkgfnbsqzij.supabase.co/functions/v1/practice'
-let access=location.hash.slice(1)
-if(access)history.replaceState(null,'',location.pathname)
-try{access=access||sessionStorage.getItem('english27')}catch{}
-async function startPage(){
- const info=document.getElementById('info'),btn=document.getElementById('again')
- if(!/^[a-f0-9-]{72}$/.test(access||'')){info.textContent='افتحي رابط الدراسة الخاص كامل من الرسالة اللي وصلتك.';return}
- info.textContent='عم نتحقق من الرابط ونحمّل الدرس…';btn.hidden=true
+const gate=document.querySelector('#gate'),pin=document.querySelector('#pin'),keep=document.querySelector('#keep'),info=document.querySelector('#info')
+function ask(msg){info.textContent=msg;gate.hidden=false}
+function forget(){try{localStorage.removeItem('eng27.mobile');sessionStorage.removeItem('english27')}catch{}}
+async function openStudy(token,save){
+ gate.hidden=true;info.textContent='عم نحمّل الدروس…'
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000)
  try{
- const r=await fetch(api+'/study',{method:'POST',headers:{'Content-Type':'application/json','X-Study-Key':access},body:'{}',signal:ctrl.signal})
- if(r.status===403){info.textContent='ما قدرنا نتحقّق من الدخول. تأكدي إنك فتحتي آخر رابط وصلك.';btn.hidden=false;return}
+ const r=await fetch(api+'/study',{method:'POST',headers:{'Content-Type':'application/json','X-Study-Key':token},body:'{}',signal:ctrl.signal})
+ if(r.status===403){forget();return ask('الكود أو الرابط غير صالح. تأكدي منه وجرّبي كمان مرة.')}
  if(!r.ok)throw Error()
  const {html}=await r.json()
- if(!html||!html.startsWith('<!doctype html>'))throw Error()
- try{sessionStorage.setItem('english27',access)}catch{}
- window.studyKey=access;window.practiceEndpoint=api
+ if(!html.startsWith('<!doctype html>'))throw Error()
+ try{if(save)localStorage.setItem('eng27.mobile',token);else sessionStorage.setItem('english27',token)}catch{alert('المتصفح ما قدر يحفظ الدخول. رح تحتاجي الكود مرة تانية.')}
+ window.studyKey=token;window.practiceEndpoint=api
  document.open();document.write(html);document.close()
- }catch{info.textContent='صفحة الدراسة فتحت، بس تعذّر الاتصال بخدمة الدروس. جرّبي مرة تانية أو استخدمي نسخة الملف.';btn.hidden=false}finally{clearTimeout(timer)}
+ const out=document.createElement('button')
+ out.textContent='تسجيل الخروج';out.style.cssText='display:block;margin:20px auto;font-size:14px'
+ out.onclick=()=>{if(confirm('بدك تسجلي خروج؟ رح تحتاجي الكود لتفوتي من جديد.')){forget();location.reload()}}
+ document.body.append(out)
+ }catch{ask('تعذّر الاتصال. تأكدي من الإنترنت وحدّثي الصفحة.')}finally{clearTimeout(timer)}
 }
-startPage()
+gate.onsubmit=async e=>{
+ e.preventDefault()
+ const code=pin.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
+ if(code.length!==16)return ask('الكود ١٦ حرف ورقم. فيكِ تلصقيه مع الشرطات أو بدونها.')
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('english27:'+code))
+ await openStudy('00000000'+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join(''),keep.checked)
+}
+let token=location.hash.slice(1),save=false
+if(token)history.replaceState(null,'',location.pathname)
+try{if(!token){token=localStorage.getItem('eng27.mobile');save=!!token;token=token||sessionStorage.getItem('english27')}}catch{}
+if(/^[a-f0-9-]{72}$/.test(token||''))await openStudy(token,save)
+else ask('على موبايلك الخاص، خلّي خيار التذكّر مفعّل حتى تدخلي تلقائياً كل مرة.')
+})()
 </script></html>
