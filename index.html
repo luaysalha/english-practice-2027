@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>English Practice • 2027</title>
 <style>body{background:#faf9f4;color:#163f3c;font:18px/1.8 Tahoma,Arial;margin:10vh auto;width:min(92%,510px)}section{background:white;border:1px solid #dfe6dd;padding:30px;border-radius:26px}b{font:bold 30px Georgia}i{color:#c84a2a}button{color:white;padding:12px;background:#175c50;text-align:center;border-radius:14px;border:none;font:inherit;width:100%}small{color:#546967}</style><section><b dir="ltr">English <i>2027</i></b><h2>دفتر التحضير للبكالوريا</h2>
 <form id="gate" hidden><label for="pin">كود الدخول الخاص فيكِ</label>
-<input id="pin" dir="ltr" type="password" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" required style="width:100%;box-sizing:border-box;font:18px monospace;padding:14px;border:1px solid #809993;border-radius:12px">
+<input id="pin" dir="ltr" type="password" inputmode="numeric" placeholder="٦ أرقام" autocomplete="off" required style="width:100%;box-sizing:border-box;font:18px monospace;padding:14px;border:1px solid #809993;border-radius:12px">
 <label><input type="checkbox" onclick="document.getElementById('pin').type=this.checked?'text':'password'"> عرض الكود</label><br>
 <label><input id="keep" type="checkbox" checked> تذكّريني على هالجهاز</label>
 <button style="margin-top:14px">افتحي الدروس ←</button></form>
@@ -32,10 +32,18 @@ async function openStudy(token,save){
 }
 gate.onsubmit=async e=>{
  e.preventDefault()
- const code=pin.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
- if(code.length!==16)return ask('الكود ١٦ حرف ورقم. فيكِ تلصقيه مع الشرطات أو بدونها.')
- const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('english27:'+code))
- await openStudy('00000000'+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join(''),keep.checked)
+ const code=pin.value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/\s/g,'')
+ if(!/^[0-9]{6}$/.test(code))return ask('اكتبي الكود من ٦ أرقام.')
+ gate.hidden=true;info.textContent='عم نتحقق من الكود…'
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000)
+ try{
+ const r=await fetch(api+'/unlock',{method:'POST',body:code,signal:ctrl.signal})
+ if(r.status===429)return ask('محاولات كتيرة. جرّبي بعد ١٥ دقيقة.')
+ if(r.status===403)return ask('الكود غلط. تأكدي من الأرقام وجرّبي كمان مرة.')
+ if(!r.ok)throw Error()
+ const {token}=await r.json()
+ await openStudy(token,keep.checked)
+ }catch{ask('تعذّر الاتصال. تأكدي من الإنترنت وجرّبي مرة تانية.')}finally{clearTimeout(timer)}
 }
 let token=location.hash.slice(1),save=false
 if(token)history.replaceState(null,'',location.pathname)
